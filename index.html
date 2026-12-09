@@ -644,7 +644,6 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){retur
 function fmtDate(ts){try{return new Date(ts).toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});}catch(e){return '';}}
 function fmtTime(ts){try{return new Date(ts).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
 function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();}
-var TRACE='00000000000000004ddcc7ff101c6142';
 
 /* ================= TOAST / MODAL ================= */
 var toastStack=$('#toastStack');
@@ -672,7 +671,7 @@ function closeModal(){modalRoot.classList.remove('open');modalRoot.innerHTML='';
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modalRoot.classList.contains('open'))closeModal();});
 
 /* ================= AUTH STORE (DEMO LOCAL) ================= */
-var K={users:'filipeai_auth_users_v1',reset:'filipeai_reset_v1',reports:'filipeai_reports_v1',seed:'filipeai_seed_v2',chatsPrefix:'filipeai_chats_'};
+var K={users:'filipeai_auth_users_v1',reset:'filipeai_reset_v1',seed:'filipeai_seed_v3',chatsPrefix:'filipeai_chats_'};
 var ROLE_CONF={
   client:{label:'Cliente',home:'#/cliente/chat',login:'#/cliente/login',reg:'#/cliente/registo',rec:'#/cliente/recuperar',otherLogin:'#/admin/login',otherLabel:'Área do Administrador',demo:{email:'cliente@filipe.ai',pw:'Cliente@1234'}},
   admin:{label:'Administrador',home:'#/admin/painel',login:'#/admin/login',reg:'#/admin/registo',rec:'#/admin/recuperar',otherLogin:'#/cliente/login',otherLabel:'Área do Cliente',demo:{email:'admin@filipe.ai',pw:'Admin@1234'}}
@@ -750,22 +749,11 @@ function ensureSeed(){
       {id:'cv-seed1',title:'Plano de estudos de IA — 4 semanas',updatedAt:now-3600000*5,messages:[
         {role:'user',content:'Crie um plano de estudos de IA para iniciantes em 4 semanas.'},
         {role:'assistant',content:'Aqui vai um plano de 4 semanas:\n\n**Semana 1 — Fundamentos**\n- Álgebra, estatística e probabilidade\n- O que é IA e machine learning\n\n**Semana 2 — Python para IA**\n- Python essencial\n- NumPy e pandas\n\nQuer que eu detalhe a Semana 1 com exercícios?'}
-      ]},
-      {id:'cv-seed2',title:'Erro ao gerar resposta',updatedAt:now-3600000*26,messages:[
-        {role:'user',content:'Apareceu "Algo deu errado" com um ID de rastreamento. E agora?'},
-        {role:'assistant',content:'Esse é o estado de falha de uma sessão. Recomendo **iniciar um novo chat** e tentar novamente — o rastro `'+TRACE+'` fica registado para o administrador.'}
       ]}
     ]}));
-    localStorage.setItem(K.reports,JSON.stringify([
-      {id:'rp1',trace:TRACE,code:'ERR_CHAT_COMPLETION_FAILED',at:now-3600000*26,status:'open',detail:'Stream interrompido antes do primeiro token.'},
-      {id:'rp2',trace:'0000000000000000a17c90e2f4a8b3d1',code:'ERR_RATE_LIMIT',at:now-3600000*74,status:'resolved',detail:'Limite de pedidos atingido no modelo FilipeAI 5.2.'},
-      {id:'rp3',trace:'00000000000000007e2b04d91c6a5f08',code:'ERR_AUTH_TOKEN_EXPIRED',at:now-86400000*5,status:'resolved',detail:'Token de sessão expirado durante um upload.'}
-    ]));
-    localStorage.setItem(K.seed,'v2');
+    localStorage.setItem(K.seed,'v3');
   }
 }
-function getReports(){try{return JSON.parse(localStorage.getItem(K.reports))||[];}catch(e){return[];}}
-function saveReports(r){localStorage.setItem(K.reports,JSON.stringify(r));}
 function allClientChats(){
   var out=[],users=getUsers();
   for(var i=0;i<localStorage.length;i++){
@@ -788,8 +776,7 @@ function allClientChats(){
 function renderGateway(app){
   app.innerHTML=
   '<div class="gate">'
-  +'<header class="gate-top"><a class="brand" href="#/"><span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>FilipeAI</a>'
-  +'<span class="gate-trace"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>'+TRACE.slice(0,12)+'…6142</span></header>'
+  +'<header class="gate-top"><a class="brand" href="#/"><span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>FilipeAI</a></header>'
   +'<main class="gate-main">'
     +'<div class="gate-head"><span class="gate-kicker"><span class="dot"></span>Central de acesso · sistemas separados</span>'
     +'<h1 class="gate-title">Dois portais,<br><span class="grad">duas sessões.</span></h1>'
@@ -813,52 +800,9 @@ function renderGateway(app){
       +'</section>'
     +'</div>'
   +'</main>'
-  +'<footer class="gate-foot"><a href="#/recuperacao"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>Ver a Central de recuperação original · “Algo deu errado”</a>'
+  +'<footer class="gate-foot">'
   +'<code>FilipeAI · Central de Acesso v2 · Admin e Cliente em sessões separadas</code></footer>'
   +'</div>';
-}
-
-/* ================= RECUPERAÇÃO (TELA DO ERRO) ================= */
-function renderRecovery(app){
-  app.innerHTML=
-  '<div class="void-page"><header class="void-top">'
-    +'<a class="brand" href="#/"><span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>FilipeAI</a>'
-    +'<a class="auth-back" href="#/"><svg viewBox="0 0 24 24"><use href="#i-arrow-left"/></svg>Portal de acesso</a>'
-  +'</header>'
-  +'<div class="void-stage"><div class="void-stack">'
-    +'<span class="void-mark"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></span>'
-    +'<h1 class="void-title">Algo deu errado</h1>'
-    +'<p class="void-sub">Por favor, inicie um novo chat e tente novamente.</p>'
-    +'<div class="trace-row"><span class="trace-ic"><svg viewBox="0 0 24 24"><use href="#i-hash"/></svg></span>'
-      +'<span class="trace-meta"><span class="trace-k">ID de rastreamento</span><code class="trace-v" id="traceCode">'+TRACE+'</code></span>'
-      +'<button class="icon-btn xs" id="traceCopy" aria-label="Copiar ID"><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg></button></div>'
-    +'<div class="void-actions"><button class="btn btn--dark" id="startBtn"><svg viewBox="0 0 24 24"><use href="#i-new"/></svg>Iniciar novo chat</button>'
-      +'<button class="btn btn--line" id="retryBtn"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg>Tentar novamente</button></div>'
-    +'<p class="retry-status" id="retryStatus" aria-live="polite"></p>'
-    +'<details class="void-details"><summary><svg viewBox="0 0 24 24"><use href="#i-chevron"/></svg>Detalhes da ocorrência</summary>'
-      +'<div class="void-details-body" id="errDetails"></div></details>'
-  +'</div></div>'
-  +'<footer class="void-foot"><a href="#/cliente/login"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#i-user"/></svg>Entrar como cliente</a>'
-    +'<a href="#/admin/login"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#i-shield"/></svg>Entrar como admin</a></footer></div>';
-  $('#errDetails').textContent='Código do erro: ERR_CHAT_COMPLETION_FAILED\nID de rastreamento: '+TRACE+'\nAmbiente: produção · app.filipe.ai\nHorário: '+new Date().toLocaleString('pt-PT')+'\nRegisto: o stream da resposta foi interrompido antes do primeiro token.';
-  $('#traceCopy').addEventListener('click',function(){
-    copyText('ID de rastreamento: '+TRACE,'ID copiado');
-    var b=this;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-check"/></svg>';setTimeout(function(){b.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-copy"/></svg>';},1600);
-  });
-  var retryBusy=false;
-  $('#retryBtn').addEventListener('click',async function(){
-    if(retryBusy)return;retryBusy=true;
-    var btn=this,st=$('#retryStatus');
-    btn.innerHTML='<span class="spin"></span> A verificar…';
-    st.innerHTML='<span class="spin"></span> Conectando à FilipeAI…';
-    await wait(1600);
-    st.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-alert"/></svg> Não foi possível reconectar — inicie um novo chat.';
-    btn.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg>Tentar novamente';
-    retryBusy=false;
-  });
-  $('#startBtn').addEventListener('click',function(){
-    location.hash=Auth.session('client')?'#/cliente/chat':'#/cliente/login';
-  });
 }
 
 /* ================= AUTH: LOGIN / REGISTO ================= */
@@ -1034,7 +978,6 @@ function route(){
   window.scrollTo(0,0);
   switch(path){
     case '#/': renderGateway(app); break;
-    case '#/recuperacao': renderRecovery(app); break;
     case '#/cliente/login': renderAuth(app,'client','login'); break;
     case '#/cliente/registo': renderAuth(app,'client','registo'); break;
     case '#/cliente/recuperar': renderRecover(app,'client'); break;
@@ -1082,11 +1025,11 @@ function clientReply(text){
   if(/aprendizado de m[aá]quina|machine learning/.test(t))return '**Aprendizado de máquina** é um ramo da IA em que computadores aprendem padrões a partir de dados — sem uma regra pronta para cada situação.\n\n- Forneça **exemplos** (fotos de gatos e cachorros)\n- O modelo ajusta os seus **parâmetros** para reduzir erros\n- Passa a **fazer previsões** sobre dados novos\n\nÉ a base da FilipeAI, de recomendações e de filtros de spam.';
   if(/plano de estudos|4 semanas|iniciantes em ia/.test(t))return 'Aqui vai um **plano de 4 semanas** para entrar em IA:\n\n**Semana 1 — Fundamentos**\n- Matemática: álgebra, estatística e probabilidade\n- O que é IA, machine learning e redes neurais\n\n**Semana 2 — Python para IA**\n- Python essencial e estruturas de dados\n- NumPy e pandas\n\n**Semana 3 — Primeiros modelos**\n- Scikit-learn: regressão, classificação e agrupamento\n- Treino vs. teste, overfitting e métricas\n\n**Semana 4 — Projeto real**\n- Classificar mensagens de atendimento\n- Limpar dados, treinar e apresentar resultados';
   if(/analis|c[oó]digo|fun[cç][aã]o|bug|soma\s*\(/.test(t))return 'Encontrei o problema: a operação está incorreta.\n\n`function soma(a, b) { return a - b; }`\n\nO nome diz **soma**, mas o código **subtrai**. Corrigindo:\n\n```js\nfunction soma(a, b) {\n  return a + b;\n}\nconsole.log(soma(2, 3)); // 5\n```\n\nQuer que eu analise outro trecho?';
-  if(/rastre|0000|4ddc|id\b|identificador/.test(t))return 'O ID de rastreamento da ocorrência é `'+TRACE+'`.\n\nEle aparece na **Central de recuperação** — use o botão de copiar. Se o problema continuar, **inicie um novo chat**.';
+  if(/rastre|identificador|suporte/.test(t))return 'Para suporte, descreva o que aconteceu na conversa e o administrador analisa o registo. Se algo falhar, use o botão **Novo chat** para começar uma conversa limpa.';
   if(/piada|engra|conte uma/.test(t)){var jokes=['Por que o programador confundiu Halloween com Natal? Porque 31 de OCT equivale a 25 de DEC.','Há 10 tipos de pessoas: as que entendem binário e as que não.','Eu contaria uma piada sobre UDP, mas talvez você não receba.'];return jokes[Math.floor(Math.random()*jokes.length)];}
   if(/obrigad|valeu|obg/.test(t))return 'Disponha! Use o ícone **Novo chat** para uma conversa limpa ou termine a sessão no seu avatar, no canto superior direito.';
   if(/^(oi|ol[aá]|ola|hey|opa|bom dia|boa tarde|boa noite)\b/.test(t))return 'Olá! Eu sou a **FilipeAI**, sessão do cliente ativa. Posso explicar conceitos, criar planos, escrever textos e analisar código. Em que ajudo?';
-  if(/erro|errado|falha|deu errado|trav/.test(t))return 'A tela "Algo deu errado" é o estado de falha de uma sessão. A recomendação é **iniciar um novo chat e tentar novamente** — o rastro `'+TRACE.slice(0,8)+'…` fica registado para o administrador no portal separado.';
+  if(/erro|errado|falha|trav/.test(t))return 'Conte-me o que falhou e em que passo: descrevo a causa provável e a correção. Se a conversa ficar muito longa, use **Novo chat** para recomeçar com contexto limpo.';
   if(/logout|sair|terminar sess|deslogar/.test(t))return 'Para terminar a sua sessão de cliente, clique no seu **avatar** no canto superior direito e escolha **Terminar sessão** — ou abra a gaveta de histórico e use o botão no fundo.';
   var fb=['Recebi a sua mensagem na FilipeAI (portal do cliente). Esta demo local responde a temas como IA, estudos, código e a tela de erro — experimente perguntar "o que é aprendizado de máquina?".','Mensagem registada! Este chat está guardado no seu histórico privado de cliente. O portal do administrador consegue monitorizar conversas na área separada de Admin.','Entendi. Envie uma pergunta sobre estudos de IA, peça uma piada ou mande um trecho de código para analisar.'];
   return fb[Math.floor(Math.random()*fb.length)];
@@ -1108,13 +1051,11 @@ function mountClientChat(app){
         +'<button class="menu-item" data-model="FilipeAI Mini"><span class="mi-txt"><span class="mi-name">FilipeAI Mini</span><span class="mi-desc">Rápida para tarefas simples</span></span><svg class="mi-check" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>'
       +'</div></div>'
     +'<div class="tb-right">'
-      +'<a class="icon-btn" href="#/recuperacao" title="Central de recuperação" aria-label="Central de recuperação"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></a>'
       +'<div class="c-user-wrap">'
         +'<button class="user-chip" id="userChip" aria-haspopup="menu" aria-expanded="false"><span class="user-avatar">'+esc(initialsTxt)+'</span><span class="uc-name">'+esc(sess.name.split(' ')[0])+'</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button>'
         +'<div class="user-menu" id="userMenu" hidden>'
           +'<div class="um-head"><span class="user-avatar">'+esc(initialsTxt)+'</span><div style="min-width:0"><div class="um-name">'+esc(sess.name)+'</div><div class="um-email">'+esc(sess.email)+'</div></div></div>'
           +'<a class="um-item" href="#/cliente/registo"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg>Conta de cliente</a>'
-          +'<a class="um-item" href="#/recuperacao"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>Central de recuperação</a>'
           +'<button class="um-item danger" id="logoutBtn"><svg viewBox="0 0 24 24"><use href="#i-logout"/></svg>Terminar sessão</button>'
         +'</div>'
       +'</div>'
@@ -1126,7 +1067,7 @@ function mountClientChat(app){
     +'<textarea id="cInput" rows="1" placeholder="Envie uma mensagem para a FilipeAI"></textarea>'
     +'<div class="comp-bar"><div class="comp-tools"><button class="icon-btn comp-tool" type="button" id="cAttachBtn" aria-label="Anexar"><svg viewBox="0 0 24 24"><use href="#i-new"/></svg></button><input type="file" id="cFile" hidden></div>'
     +'<button class="comp-send" id="cSend" type="submit" aria-label="Enviar" disabled><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></button></div>'
-  +'</form><div class="c-dock-foot"><p class="disclaimer">A FilipeAI pode cometer erros.</p><span class="dot-sep"></span><a class="recovery-link" href="#/recuperacao"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>Recuperação · 0000…6142</a></div></div>'
+  +'</form><div class="c-dock-foot"><p class="disclaimer">A FilipeAI pode cometer erros.</p></div></div>'
   +'<div class="drawer-backdrop" id="cBackdrop"></div>'
   +'<aside class="drawer" id="cDrawer" aria-label="Histórico do cliente"><div class="drawer-head"><a class="brand" href="#/cliente/chat"><span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span><span class="brand-name">FilipeAI</span></a><button class="icon-btn" id="cDrawerClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>'
     +'<button class="drawer-new" id="cNew"><svg viewBox="0 0 24 24"><use href="#i-new"/></svg>Novo chat</button>'
@@ -1263,7 +1204,6 @@ function mountAdmin(app){
       +'<button class="nav-item active" data-tab="overview"><svg viewBox="0 0 24 24"><use href="#i-grid"/></svg><span>Visão geral</span></button>'
       +'<button class="nav-item" data-tab="clients"><svg viewBox="0 0 24 24"><use href="#i-users"/></svg><span>Clientes</span><span class="nav-badge" id="nbClients">0</span></button>'
       +'<button class="nav-item" data-tab="conversations"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>Conversas</span><span class="nav-badge" id="nbChats">0</span></button>'
-      +'<button class="nav-item" data-tab="recovery"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg><span>Recuperação</span><span class="nav-badge" id="nbReports">0</span></button>'
       +'<span class="nav-label">Sistema</span>'
       +'<button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24"><use href="#i-gear"/></svg><span>Definições</span></button>'
     +'</nav>'
@@ -1288,7 +1228,6 @@ function mountAdmin(app){
     overview:['Visão geral','Métricas da plataforma FilipeAI'],
     clients:['Clientes','Gerir contas do portal do cliente'],
     conversations:['Conversas','Chats registados pelos clientes'],
-    recovery:['Recuperação','Ocorrências e rastreios da Central'],
     settings:['Definições','Conta e dados da demonstração']
   };
   $$('#aNav .nav-item').forEach(function(it){
@@ -1304,10 +1243,9 @@ function mountAdmin(app){
 
   function counts(){
     var users=getUsers(),clients=users.filter(function(u){return u.role==='client';});
-    var chats=allClientChats(),reports=getReports();
+    var chats=allClientChats();
     $('#nbClients').textContent=clients.length;
     $('#nbChats').textContent=chats.length;
-    $('#nbReports').textContent=reports.filter(function(r){return r.status==='open';}).length;
   }
 
   function statCard(ic,cls,num,label,delta){
@@ -1316,28 +1254,24 @@ function mountAdmin(app){
 
   function tabOverview(){
     var users=getUsers(),clients=users.filter(function(u){return u.role==='client';});
-    var chats=allClientChats(),reports=getReports();
+    var chats=allClientChats();
     var msgs=chats.reduce(function(n,c){return n+c.count;},0);
-    var openRp=reports.filter(function(r){return r.status==='open';}).length;
+    var blocked=clients.filter(function(u){return u.blocked;}).length;
     var days=[];for(var i=6;i>=0;i--){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);var cnt=clients.filter(function(u){return new Date(u.createdAt).toDateString()===d.toDateString();}).length;days.push({l:['D','S','T','Q','Q','S','S'][d.getDay()],n:cnt});}
     var max=Math.max(1,Math.max.apply(null,days.map(function(d){return d.n;})));
     var bars=days.map(function(d){return '<div class="chart-col"><span class="chart-val">'+d.n+'</span><div class="chart-bar" style="height:'+Math.round(d.n/max*100)+'%"></div><span class="chart-x">'+d.l+'</span></div>';}).join('');
     var acts=[];
     clients.slice(-5).reverse().forEach(function(u){acts.push({ts:u.createdAt,ic:'i-user',cls:'stat-ic--violet',t:u.name,s:'Novo cliente registado'});});
-    reports.slice(0,4).forEach(function(r){acts.push({ts:r.at,ic:'i-alert',cls:r.status==='open'?'stat-ic--red':'stat-ic--emerald',t:r.code,s:r.status==='open'?'Ocorrência por resolver':'Ocorrência resolvida'});});
     chats.slice(0,4).forEach(function(c){acts.push({ts:c.updatedAt,ic:'i-chat',cls:'stat-ic--emerald',t:c.title,s:'Conversa de '+c.ownerName});});
     acts.sort(function(a,b){return b.ts-a.ts;});
     var activity=acts.slice(0,6).map(function(a){
       return '<div class="mini-item"><span class="stat-ic '+a.cls+'" style="width:36px;height:36px;border-radius:11px"><svg width="17" height="17" viewBox="0 0 24 24"><use href="#'+a.ic+'"/></svg></span><div class="mini-main"><div class="mini-title">'+esc(a.t)+'</div><div class="mini-sub">'+esc(a.s)+'</div></div><span class="mini-time">'+fmtTime(a.ts)+'</span></div>';
     }).join('');
     content.innerHTML='<div class="tab-pane">'
-      +'<div class="stats-grid">'+statCard('i-users','stat-ic--violet',clients.length,'Clientes registados','+'+days.reduce(function(n,d){return n+d.n;},0)+' 7d')+statCard('i-chat','stat-ic--emerald',chats.length,'Conversas de clientes')+statCard('i-spark','stat-ic--amber',msgs,'Mensagens trocadas')+statCard('i-alert','stat-ic--red',openRp,'Ocorrências abertas')+'</div>'
+      +'<div class="stats-grid">'+statCard('i-users','stat-ic--violet',clients.length,'Clientes registados','+'+days.reduce(function(n,d){return n+d.n;},0)+' 7d')+statCard('i-chat','stat-ic--emerald',chats.length,'Conversas de clientes')+statCard('i-spark','stat-ic--amber',msgs,'Mensagens trocadas')+statCard('i-ban','stat-ic--red',blocked,'Contas bloqueadas')+'</div>'
       +'<div class="admin-grid-2"><div class="panel"><div class="panel-head"><div><h3>Novos clientes · 7 dias</h3><div class="ph-sub">Registos no portal do cliente</div></div></div><div class="chart-bars">'+bars+'</div></div>'
-      +'<div class="panel"><div class="panel-head"><div><h3>Atividade recente</h3><div class="ph-sub">Registos, chats e recuperações</div></div></div><div class="mini-list">'+activity+'</div></div></div>'
-      +'<div class="panel"><div class="panel-head"><div><h3>Últimas ocorrências de recuperação</h3><div class="ph-sub">Rastreios recebidos pela Central</div></div><button class="ra-btn" data-gotab="recovery">Gerir recuperação</button></div>'
-      +'<div class="mini-list">'+reports.slice(0,3).map(function(r){return '<div class="mini-item"><span class="stat-ic '+(r.status==='open'?'stat-ic--red':'stat-ic--emerald')+'" style="width:36px;height:36px;border-radius:11px"><svg width="17" height="17" viewBox="0 0 24 24"><use href="#i-alert"/></svg></span><div class="mini-main"><div class="mini-title"><span class="report-trace">'+r.trace+'</span></div><div class="mini-sub">'+esc(r.code)+' · '+esc(r.detail||'')+'</div></div><span class="badge '+(r.status==='open'?'badge--open':'badge--resolved')+'">'+(r.status==='open'?'Por resolver':'Resolvida')+'</span></div>';}).join('')+'</div></div>'
+      +'<div class="panel"><div class="panel-head"><div><h3>Atividade recente</h3><div class="ph-sub">Novos registos e conversas</div></div></div><div class="mini-list">'+activity+'</div></div></div>'
       +'</div>';
-    $$('[data-gotab]',content).forEach(function(b){b.addEventListener('click',function(){var t=b.getAttribute('data-gotab');$$('#aNav .nav-item[data-tab="'+t+'"]')[0].click();});});
   }
 
   function tabClients(){
@@ -1387,23 +1321,6 @@ function mountAdmin(app){
     });});
   }
 
-  function tabRecovery(){
-    var reports=getReports();
-    content.innerHTML='<div class="tab-pane">'
-      +'<div class="panel" style="margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span class="stat-ic stat-ic--red" style="width:46px;height:46px;border-radius:14px"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#i-alert"/></svg></span><div style="flex:1;min-width:240px"><h3 style="margin:0 0 4px;font-size:16px">Central de recuperação da FilipeAI</h3><div class="form-note" style="margin:0">O ecrã público “Algo deu errado” mostra ao cliente o rastreio <span class="report-trace">'+TRACE+'</span> e envia o registo para este painel admin.</div></div><a class="btn btn--dark btn--sm" href="#/recuperacao"><svg viewBox="0 0 24 24"><use href="#i-eye"/></svg>Abrir ecrã do cliente</a></div>'
-      +'<div class="table-wrap"><div class="table-scroll"><table class="data"><thead><tr><th>Rastreio</th><th>Código</th><th>Data</th><th>Estado</th><th style="text-align:right">Ação</th></tr></thead><tbody>'
-      +reports.map(function(r){
-        return '<tr><td><span class="report-trace">'+esc(r.trace)+'</span><div class="cell-email" style="margin-top:5px">'+esc(r.detail||'')+'</div></td><td><span class="mono" style="font-size:11.5px;font-weight:700">'+esc(r.code)+'</span></td><td>'+fmtDate(r.at)+'<div class="cell-email">'+fmtTime(r.at)+'</div></td>'
-        +'<td><span class="badge '+(r.status==='open'?'badge--open':'badge--resolved')+'"><span class="bd"></span>'+(r.status==='open'?'Por resolver':'Resolvida')+'</span></td>'
-        +'<td><div class="row-actions"><button class="ra-btn '+(r.status==='open'?'ra-btn--warn':'')+'" data-rp="'+r.id+'"><svg viewBox="0 0 24 24"><use href="'+(r.status==='open'?'#i-check':'#i-refresh')+'"/></svg>'+(r.status==='open'?'Marcar resolvida':'Reabrir')+'</button></div></td></tr>';
-      }).join('')
-      +'</tbody></table>'+(reports.length?'':'<div class="empty-state"><span class="es-ic"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></span><strong>Sem ocorrências</strong><span>As ocorrências da Central de recuperação aparecem aqui.</span></div>')+'</div></div></div>';
-    $$('[data-rp]',content).forEach(function(b){b.addEventListener('click',function(){
-      var rs=getReports(),r=rs.find(function(x){return x.id===b.getAttribute('data-rp');});
-      if(r){r.status=r.status==='open'?'resolved':'open';saveReports(rs);toast(r.status==='open'?'Ocorrência reaberta.':'Ocorrência marcada como resolvida.','ok','Recuperação');counts();renderTab();}
-    });});
-  }
-
   function tabSettings(){
     content.innerHTML='<div class="tab-pane"><div class="settings-grid">'
       +'<div class="panel"><div class="panel-head"><div><h3>Perfil do administrador</h3><div class="ph-sub">Sessão admin separada da sessão cliente</div></div><span class="admin-pill"><span class="dot"></span>Admin</span></div>'
@@ -1427,7 +1344,6 @@ function mountAdmin(app){
     if(ui.tab==='overview')tabOverview();
     else if(ui.tab==='clients')tabClients();
     else if(ui.tab==='conversations')tabConversations();
-    else if(ui.tab==='recovery')tabRecovery();
     else tabSettings();
   }
   renderTab();
